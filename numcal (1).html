@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Numcal — тактильный калькулятор для вашего рабочего стола</title>
+  <style>
+    /* =========================================================
+       БАЗОВЫЕ ПЕРЕМЕННЫЕ И СБРОС СТИЛЕЙ
+       Цветовая палитра строго из иконки калькулятора Numcal
+    ========================================================== */
+    :root {
+      --bg-cream: #F6F6F2;
+      --border-subtle: #E2E4DF;
+      --text-main: #1A1D20;
+      --text-muted: #5A626A;
+
+      --calc-body-top: #4A5258;
+      --calc-body-bottom: #373E44;
+      --bezel-light: #D1D7DA;
+      --bezel-dark: #B8C0C4;
+
+      --lcd-bg: #C3CCC1;
+      --lcd-text: #1E241E;
+
+      --key-op: #222629;
+      --key-op-hover: #2C3135;
+      --key-op-shadow: #111315;
+
+      --key-num: #757D84;
+      --key-num-hover: #828A91;
+      --key-num-shadow: #50565B;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: var(--bg-cream);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    button {
+      font-family: inherit;
+      border: none;
+      cursor: pointer;
+      outline: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* =========================================================
+       1. ШАПКА САЙТА (HEADER)
+    ========================================================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: rgba(246, 246, 242, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .navbar-inner {
+      height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 1.3rem;
+      letter-spacing: -0.025em;
+      color: var(--text-main);
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 42px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 3px 6px rgba(26, 29, 32, 0.22));
+      transition: transform 0.18s ease;
+    }
+
+    .brand:hover .brand-icon {
+      transform: translateY(-1px) scale(1.03);
+    }
+
+    .nav-links {
+      display: none;
+      align-items: center;
+      gap: 32px;
+      font-size: 0.94rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    @media (min-width: 768px) {
+      .nav-links {
+        display: flex;
+      }
+    }
+
+    .nav-links a {
+      transition: color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-main);
+    }
+
+    .btn-download-sm {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--key-op);
+      color: #FFFFFF;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 12px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.15),
+        0 3px 0 var(--key-op-shadow),
+        0 6px 14px rgba(17, 19, 21, 0.16);
+      transition: transform 0.1s ease, background-color 0.15s ease, box-shadow 0.1s ease;
+    }
+
+    .btn-download-sm:hover {
+      background-color: var(--key-op-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-download-sm:active {
+      transform: translateY(2px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        0 1px 0 var(--key-op-shadow);
+    }
+
+    /* =========================================================
+       2. HERO-БЛОК (2 КОЛОНКИ)
+    ========================================================== */
+    .hero {
+      padding: 56px 0 80px;
+    }
+
+    @media (min-width: 960px) {
+      .hero {
+        padding: 76px 0 96px;
+      }
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    @media (min-width: 960px) {
+      .hero-grid {
+        grid-template-columns: 1.08fr 0.92fr;
+        gap: 56px;
+      }
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: #ECEEE8;
+      border: 1px solid #D9DDD4;
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--calc-body-top);
+      box-shadow: 0 0 0 2px rgba(74, 82, 88, 0.2);
+    }
+
+    .hero-title {
+      font-size: clamp(2.1rem, 4vw, 3.15rem);
+      font-weight: 800;
+      line-height: 1.13;
+      letter-spacing: -0.03em;
+      color: var(--text-main);
+      margin-bottom: 20px;
+    }
+
+    .hero-desc {
+      font-size: 1.08rem;
+      line-height: 1.65;
+      color: var(--text-muted);
+      max-width: 520px;
+      margin-bottom: 32px;
+    }
+
+    .hero-cta-group {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .btn-download-lg {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background-color: var(--key-op);
+      color: #FFFFFF;
+      font-size: 1.05rem;
+      font-weight: 700;
+      padding: 16px 30px;
+      border-radius: 16px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        0 5px 0 var(--key-op-shadow),
+        0 14px 28px rgba(17, 19, 21, 0.22);
+      transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.12s ease;
+    }
+
+    .btn-download-lg:hover {
+      background-color: var(--key-op-hover);
+      transform: translateY(-2px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 7px 0 var(--key-op-shadow),
+        0 18px 32px rgba(17, 19, 21, 0.26);
+    }
+
+    .btn-download-lg:active {
+      transform: translateY(3px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 2px 0 var(--key-op-shadow),
+        0 6px 12px rgba(17, 19, 21, 0.18);
+    }
+
+    .cta-caption {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      padding-left: 4px;
+    }
+
+    /* =========================================================
+       ИНТЕРАКТИВНЫЙ МАКЕТ КАЛЬКУЛЯТОРА NUMCAL
+       Точное соответствие иконке
+    ========================================================== */
+    .calc-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .calculator-chassis {
+      width: 100%;
+      max-width: 390px;
+      background: linear-gradient(180deg, var(--calc-body-top) 0%, var(--calc-body-bottom) 100%);
+      border-radius: 28px;
+      padding: 18px 18px 22px;
+      border: 2px solid #2C3237;
+      box-shadow:
+        inset 0 2px 1px rgba(255, 255, 255, 0.2),
+        inset 0 -3px 6px rgba(17, 19, 21, 0.45),
+        0 24px 48px rgba(26, 29, 32, 0.28),
+        0 8px 16px rgba(26, 29, 32, 0.14);
+    }
+
+    /* Серебристая рамка вокруг дисплея */
+    .display-bezel {
+      background: linear-gradient(180deg, var(--bezel-light) 0%, var(--bezel-dark) 100%);
+      border-radius: 18px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      border: 1px solid #8E979D;
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.75),
+        0 2px 4px rgba(17, 19, 21, 0.35);
+    }
+
+    /* Оливково-серый LCD-экран */
+    .lcd-screen {
+      background-color: var(--lcd-bg);
+      border-radius: 10px;
+      padding: 10px 14px 12px;
+      border: 2px solid #6E7670;
+      box-shadow:
+        inset 0 3px 7px rgba(30, 36, 30, 0.28),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: space-between;
+      min-height: 78px;
+      overflow: hidden;
+    }
+
+    .lcd-status-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: rgba(30, 36, 30, 0.65);
+      min-height: 16px;
+      letter-spacing: 0.04em;
+    }
+
+    .lcd-digits {
+      font-family: "Consolas", "Lucida Console", "Courier New", monospace;
+      font-size: 2.35rem;
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--lcd-text);
+      letter-spacing: 0.03em;
+      text-shadow: 1px 1px 0 rgba(30, 36, 30, 0.12);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    /* Сетка клавиш: 6 колонок на 5 рядов, как на иконке */
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: repeat(5, 48px);
+      gap: 9px;
+    }
+
+    .calc-key {
+      border-radius: 11px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.06s ease, filter 0.1s ease, box-shadow 0.06s ease;
+      position: relative;
+    }
+
+    /* Графитово-черные кнопки действий */
+    .key-op {
+      background: linear-gradient(180deg, #2D3236 0%, var(--key-op) 100%);
+      color: #F4F6F8;
+      border: 1px solid #151719;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        0 3px 0 var(--key-op-shadow),
+        0 4px 6px rgba(0, 0, 0, 0.28);
+    }
+
+    .key-op:hover {
+      background: linear-gradient(180deg, #363C41 0%, var(--key-op-hover) 100%);
+    }
+
+    .key-op:active,
+    .key-op.is-pressed {
+      transform: translateY(2px);
+      box-shadow:
+        inset 0 1px 2px rgba(0, 0, 0, 0.4),
+        0 1px 0 var(--key-op-shadow);
+    }
+
+    /* Сланцево-серые цифровые кнопки */
+    .key-num {
+      background: linear-gradient(180deg, #838B92 0%, var(--key-num) 100%);
+      color: #FFFFFF;
+      border: 1px solid #4A5056;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 3px 0 var(--key-num-shadow),
+        0 4px 6px rgba(0, 0, 0, 0.24);
+    }
+
+    .key-num:hover {
+      background: linear-gradient(180deg, #8E979E 0%, var(--key-num-hover) 100%);
+    }
+
+    .key-num:active,
+    .key-num.is-pressed {
+      transform: translateY(2px);
+      box-shadow:
+        inset 0 1px 2px rgba(0, 0, 0, 0.35),
+        0 1px 0 var(--key-num-shadow);
+    }
+
+    /* Высокая клавиша "+" (занимает 2 ряда, как на иконке) */
+    .key-plus-tall {
+      grid-column: 5 / 6;
+      grid-row: 4 / 6;
+      font-size: 1.35rem;
+    }
+
+    /* Широкая клавиша "0" (занимает 2 колонки, как на иконке) */
+    .key-zero-wide {
+      grid-column: 2 / 4;
+      grid-row: 5 / 6;
+    }
+
+    .calc-hint {
+      margin-top: 14px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* =========================================================
+       ОБЩИЕ СТИЛИ СЕКЦИЙ
+    ========================================================== */
+    .section {
+      padding: 72px 0;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .section-header {
+      text-align: center;
+      max-width: 620px;
+      margin: 0 auto 48px;
+    }
+
+    .section-title {
+      font-size: clamp(1.65rem, 3vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--text-main);
+      margin-bottom: 12px;
+    }
+
+    .section-subtitle {
+      font-size: 1rem;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================
+       3. СЕКЦИЯ «ОСОБЕННОСТИ» (3 КАРТОЧКИ)
+    ========================================================== */
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    @media (min-width: 768px) {
+      .features-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .feature-card {
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 6px 20px rgba(26, 29, 32, 0.04);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 28px rgba(26, 29, 32, 0.08);
+    }
+
+    .feature-icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, var(--calc-body-top) 0%, var(--calc-body-bottom) 100%);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        0 4px 10px rgba(55, 62, 68, 0.22);
+    }
+
+    .feature-card h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+
+    .feature-card p {
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================
+       4. СЕКЦИЯ «ГОРЯЧИЕ КЛАВИШИ» (КЕЙКАПЫ NUMCAL)
+    ========================================================== */
+    .hotkeys-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 640px) {
+      .hotkeys-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .hotkey-item {
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 4px 14px rgba(26, 29, 32, 0.03);
+    }
+
+    .hotkey-keys {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .keycap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 38px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 9px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      background: linear-gradient(180deg, #2D3236 0%, var(--key-op) 100%);
+      border: 1px solid #151719;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        0 3px 0 var(--key-op-shadow);
+    }
+
+    .keycap-slate {
+      background: linear-gradient(180deg, #838B92 0%, var(--key-num) 100%);
+      border: 1px solid #4A5056;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.26),
+        0 3px 0 var(--key-num-shadow);
+    }
+
+    .hotkey-slash {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .hotkey-label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-main);
+      text-align: right;
+    }
+
+    /* =========================================================
+       5. ФИНАЛЬНЫЙ БЛОК ЗАГРУЗКИ (CTA-КАРТОЧКА) И ФУТЕР
+    ========================================================== */
+    .cta-section {
+      padding: 72px 0 84px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .cta-card {
+      background: linear-gradient(180deg, var(--calc-body-top) 0%, var(--calc-body-bottom) 100%);
+      border-radius: 28px;
+      padding: 44px 28px;
+      text-align: center;
+      color: #FFFFFF;
+      border: 2px solid #2C3237;
+      box-shadow:
+        inset 0 2px 1px rgba(255, 255, 255, 0.2),
+        0 24px 48px rgba(26, 29, 32, 0.22);
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 768px) {
+      .cta-card {
+        padding: 56px 48px;
+      }
+    }
+
+    .cta-lcd-badge {
+      display: inline-block;
+      background-color: var(--lcd-bg);
+      color: var(--lcd-text);
+      font-family: "Consolas", "Courier New", monospace;
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 6px 16px;
+      border-radius: 8px;
+      border: 2px solid #6E7670;
+      box-shadow: inset 0 2px 4px rgba(30, 36, 30, 0.25);
+      margin-bottom: 20px;
+    }
+
+    .cta-card h2 {
+      font-size: clamp(1.75rem, 3.2vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 14px;
+      color: #FFFFFF;
+    }
+
+    .cta-card p {
+      font-size: 1.02rem;
+      color: #D1D7DA;
+      max-width: 520px;
+      margin: 0 auto 30px;
+    }
+
+    .footer {
+      margin-top: auto;
+      padding: 28px 0;
+      border-top: 1px solid var(--border-subtle);
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. ШАПКА САЙТА (HEADER) -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="#" class="brand" aria-label="Numcal — на главную">
+        <!-- Миниатюрная векторная копия иконки калькулятора Numcal -->
+        <svg class="brand-icon" viewBox="0 0 64 72" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="2" y="2" width="60" height="68" rx="12" fill="#4A5258" stroke="#222629" stroke-width="2.5"/>
+          <rect x="8" y="8" width="48" height="18" rx="5" fill="#C8D0D4"/>
+          <rect x="11" y="11" width="42" height="12" rx="3" fill="#C3CCC1" stroke="#6E7670" stroke-width="1.2"/>
+          <text x="50" y="20.5" text-anchor="end" fill="#1E241E" font-family="monospace" font-weight="bold" font-size="10">1234</text>
+          <!-- Ряд 1 -->
+          <rect x="9" y="31" width="10" height="7" rx="2" fill="#222629"/>
+          <rect x="21" y="31" width="10" height="7" rx="2" fill="#222629"/>
+          <rect x="33" y="31" width="10" height="7" rx="2" fill="#222629"/>
+          <rect x="45" y="31" width="10" height="7" rx="2" fill="#222629"/>
+          <!-- Ряд 2 -->
+          <rect x="9" y="40" width="10" height="7" rx="2" fill="#222629"/>
+          <rect x="21" y="40" width="10" height="7" rx="2" fill="#757D84"/>
+          <rect x="33" y="40" width="10" height="7" rx="2" fill="#757D84"/>
+          <rect x="45" y="40" width="10" height="7" rx="2" fill="#222629"/>
+          <!-- Ряд 3 -->
+          <rect x="9" y="49" width="10" height="7" rx="2" fill="#222629"/>
+          <rect x="21" y="49" width="10" height="7" rx="2" fill="#757D84"/>
+          <rect x="33" y="49" width="10" height="7" rx="2" fill="#757D84"/>
+          <rect x="45" y="49" width="10" height="16" rx="2" fill="#222629"/>
+          <!-- Ряд 4 -->
+          <rect x="9" y="58" width="10" height="7" rx="2" fill="#222629"/>
+          <rect x="21" y="58" width="22" height="7" rx="2" fill="#757D84"/>
+        </svg>
+        <span>Numcal</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Навигация по странице">
+        <a href="#features">Возможности</a>
+        <a href="#hotkeys">Горячие клавиши</a>
+        <a href="#download">Скачать</a>
+      </nav>
+
+      <a href="https://github.com/TrenchHub/RootDevice_v1.0/releases/download/v1.0/Numcal.zip" class="btn-download-sm">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span>Скачать Numcal</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- 2. HERO-БЛОК (2 КОЛОНКИ НА ДЕСКТОПЕ) -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <!-- Левая колонка: оффер и кнопка скачивания -->
+        <div>
+          <div class="badge">
+            <span class="badge-dot"></span>
+            <span>Версия 1.0 • Windows</span>
+          </div>
+
+          <h1 class="hero-title">Numcal — тактильный калькулятор для вашего рабочего стола</h1>
+
+          <p class="hero-desc">
+            Мгновенные вычисления без лишнего визуального шума. Вдохновленный классическими настольными инженерными калькуляторами: контрастный LCD-дисплей, четкий отклик клавиш и полное управление с клавиатуры.
+          </p>
+
+          <div class="hero-cta-group">
+            <a href="https://github.com/TrenchHub/RootDevice_v1.0/releases/download/v1.0/Numcal.zip" class="btn-download-lg">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>Скачать калькулятор</span>
+            </a>
+            <span class="cta-caption">Numcal.zip • Бесплатно • Без установки</span>
+          </div>
+        </div>
+
+        <!-- Правая колонка: интерактивный макет калькулятора Numcal -->
+        <div class="calc-stage">
+          <div class="calculator-chassis" role="application" aria-label="Интерактивный калькулятор Numcal">
+            <div class="display-bezel">
+              <div class="lcd-screen">
+                <div class="lcd-status-bar">
+                  <span id="lcd-indicator">READY</span>
+                  <span id="lcd-expression"></span>
+                </div>
+                <div class="lcd-digits" id="lcd-display" aria-live="polite">1234</div>
+              </div>
+            </div>
+
+            <!-- Раскладка 6x5 как на иконке -->
+            <div class="keypad-grid" id="keypad">
+              <!-- Ряд 1 -->
+              <button type="button" class="calc-key key-op" data-action="clear" title="Сброс (Esc)">AC</button>
+              <button type="button" class="calc-key key-op" data-action="percent" title="Процент (%)">%</button>
+              <button type="button" class="calc-key key-op" data-action="percent" title="Процент (%)">%</button>
+              <button type="button" class="calc-key key-op" data-action="sign" title="Смена знака">±</button>
+              <button type="button" class="calc-key key-op" data-action="operator" data-value="/" title="Деление (/)">÷</button>
+              <button type="button" class="calc-key key-op" data-action="sign" title="Смена знака">±</button>
+
+              <!-- Ряд 2 -->
+              <button type="button" class="calc-key key-op" data-action="sqrt" title="Квадратный корень">√</button>
+              <button type="button" class="calc-key key-num" data-action="digit" data-value="7">7</button>
+              <button type="button" class="calc-key key-num" data-action="digit" data-value="8">8</button>
+              <button type="button" class="calc-key key-num" data-action="digit" data-value="9">9</button>
+              <button type="button" class="calc-key key-op" data-action="operator" data-value="*" title="Умножение (*)">×</button>
+              <button type="button" class="calc-key key-op" data-action="operator" data-value="/" title="Деление (/)">/</button>
+
+              <!-- Ряд 3 -->
+              <button type="button" class="calc-key key-op" data-action="sign" title="Плюс/минус">+/−</button>
+              <button type="button" class="calc-key key-num" data-action="digit" data-value="4">4</button>
+              <button type="button" class="calc-key key-num" data-action="digit" data-value="5">5</button>
+              <button type="button" class="calc-key key-num" data-action="digit" data-value="6">6</button>
+              <button type="button" class="calc-key key-op" data-action="operator" data-value="-" title="Вычитание (-)">−</button>
+              <button type="button" class="calc-key key-op" data-action="operator" data-value="/" title="Деление (/)">÷</button>
+
+              <!-- Ряд 4 -->
+              <button type="button" class="calc-key key-op" data-action="digit" data-value="1">1</button>
+              <button type="button" class="calc-key key-num" data-action="digit" data-value="1">1</button>
+              <button type="button" class="calc-key key-num" data-action="digit" data-value="2">2</button>
+              <button type="button" class="calc-key key-num" data-action="digit" data-value="3">3</button>
+              <button type="button" class="calc-key key-op key-plus-tall" data-action="operator" data-value="+" title="Сложение (+)">+</button>
+              <button type="button" class="calc-key key-op" data-action="operator" data-value="-" title="Вычитание (-)">−</button>
+
+              <!-- Ряд 5 -->
+              <button type="button" class="calc-key key-op" data-action="percent" title="Процент (%)">%</button>
+              <button type="button" class="calc-key key-num key-zero-wide" data-action="digit" data-value="0">0</button>
+              <button type="button" class="calc-key key-num" data-action="decimal" data-value=".">.</button>
+              <!-- Колонка 5 занята высокой клавишей "+" -->
+              <button type="button" class="calc-key key-op" data-action="equals" title="Равно (Enter)">=</button>
+            </div>
+          </div>
+          <p class="calc-hint">Попробуйте прямо сейчас — работают клики мышью и клавиши Numpad</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. СЕКЦИЯ «ОСОБЕННОСТИ» -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Создан для ежедневной скорости</h2>
+          <p class="section-subtitle">Никаких лишних вкладок, подписок и перегруженных меню — только точные расчеты.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon-box" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+            </div>
+            <h3>Мгновенный запуск</h3>
+            <p>Легкий нативный клиент без тяжелых фреймворков и задержек. Открывается за доли секунды и не нагружает оперативную память.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon-box" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                <line x1="8" y1="21" x2="16" y2="21"/>
+                <line x1="12" y1="17" x2="12" y2="21"/>
+              </svg>
+            </div>
+            <h3>LCD-контрастность</h3>
+            <p>Спокойная оливково-графитовая палитра, не утомляющая глаза при работе днем и при вечернем освещении.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon-box" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="2" ry="2"/>
+                <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>
+              </svg>
+            </div>
+            <h3>Полный контроль с клавиатуры</h3>
+            <p>Полная поддержка цифрового блока Numpad и быстрых клавиш для уверенных расчетов вслепую без отрыва от клавиатуры.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. СЕКЦИЯ «ГОРЯЧИЕ КЛАВИШИ» -->
+    <section id="hotkeys" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Горячие клавиши</h2>
+          <p class="section-subtitle">Привычная раскладка для мгновенного ввода чисел и управления вычислениями.</p>
+        </div>
+
+        <div class="hotkeys-grid">
+          <div class="hotkey-item">
+            <div class="hotkey-keys">
+              <span class="keycap keycap-slate">0–9</span>
+              <span class="hotkey-slash">/</span>
+              <span class="keycap keycap-slate">Numpad</span>
+            </div>
+            <span class="hotkey-label">Ввод чисел</span>
+          </div>
+
+          <div class="hotkey-item">
+            <div class="hotkey-keys">
+              <span class="keycap">Enter</span>
+              <span class="hotkey-slash">/</span>
+              <span class="keycap">=</span>
+            </div>
+            <span class="hotkey-label">Вычислить результат</span>
+          </div>
+
+          <div class="hotkey-item">
+            <div class="hotkey-keys">
+              <span class="keycap">Backspace</span>
+            </div>
+            <span class="hotkey-label">Удалить последнюю цифру</span>
+          </div>
+
+          <div class="hotkey-item">
+            <div class="hotkey-keys">
+              <span class="keycap">Esc</span>
+            </div>
+            <span class="hotkey-label">Полный сброс (AC)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. ФИНАЛЬНЫЙ БЛОК ЗАГРУЗКИ (CTA-КАРТОЧКА) -->
+    <section id="download" class="cta-section">
+      <div class="container">
+        <div class="cta-card">
+          <div class="cta-lcd-badge">NUMCAL v1.0 • PORTABLE</div>
+          <h2>Готовы попробовать Numcal в работе?</h2>
+          <p>Скачайте архив Numcal.zip, распакуйте в удобную папку и запускайте сразу — установка не требуется.</p>
+          <a href="https://github.com/TrenchHub/RootDevice_v1.0/releases/download/v1.0/Numcal.zip" class="btn-download-lg">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Скачать Numcal v1.0</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ФУТЕР -->
+  <footer class="footer">
+    <div class="container">
+      © 2026 Numcal
+    </div>
+  </footer>
+
+  <!-- ИНТЕРАКТИВНАЯ ЛОГИКА КАЛЬКУЛЯТОРА -->
+  <script>
+    (function () {
+      const displayEl = document.getElementById('lcd-display');
+      const expressionEl = document.getElementById('lcd-expression');
+      const indicatorEl = document.getElementById('lcd-indicator');
+      const keypadEl = document.getElementById('keypad');
+
+      let currentValue = '1234';
+      let previousValue = null;
+      let pendingOperator = null;
+      let resetOnNextDigit = true; // Чтобы при первом вводе заменить стартовое 1234
+
+      function formatDisplay(valStr) {
+        if (valStr === 'Ошибка') return valStr;
+        if (valStr.length > 13) {
+          const num = Number(valStr);
+          if (!Number.isFinite(num)) return 'Ошибка';
+          return num.toPrecision(8).replace(/\.?0+$/, '');
+        }
+        return valStr;
+      }
+
+      function getOperatorSymbol(op) {
+        switch (op) {
+          case '+': return '+';
+          case '-': return '−';
+          case '*': return '×';
+          case '/': return '÷';
+          default: return '';
+        }
+      }
+
+      function updateScreen() {
+        displayEl.textContent = formatDisplay(currentValue);
+        if (previousValue !== null && pendingOperator) {
+          expressionEl.textContent = `${formatDisplay(String(previousValue))} ${getOperatorSymbol(pendingOperator)}`;
+          indicatorEl.textContent = 'OP';
+        } else {
+          expressionEl.textContent = '';
+          indicatorEl.textContent = currentValue === 'Ошибка' ? 'ERR' : 'READY';
+        }
+      }
+
+      function inputDigit(digit) {
+        if (currentValue === 'Ошибка' || resetOnNextDigit) {
+          currentValue = digit;
+          resetOnNextDigit = false;
+        } else if (currentValue === '0') {
+          currentValue = digit;
+        } else if (currentValue.replace('-', '').replace('.', '').length < 12) {
+          currentValue += digit;
+        }
+        updateScreen();
+      }
+
+      function inputDecimal() {
+        if (currentValue === 'Ошибка' || resetOnNextDigit) {
+          currentValue = '0.';
+          resetOnNextDigit = false;
+        } else if (!currentValue.includes('.')) {
+          currentValue += '.';
+        }
+        updateScreen();
+      }
+
+      function clearAll() {
+        currentValue = '0';
+        previousValue = null;
+        pendingOperator = null;
+        resetOnNextDigit = false;
+        updateScreen();
+      }
+
+      function backspace() {
+        if (currentValue === 'Ошибка' || resetOnNextDigit) {
+          currentValue = '0';
+          resetOnNextDigit = false;
+        } else if (currentValue.length <= 1 || (currentValue.length === 2 && currentValue.startsWith('-'))) {
+          currentValue = '0';
+        } else {
+          currentValue = currentValue.slice(0, -1);
+        }
+        updateScreen();
+      }
+
+      function toggleSign() {
+        if (currentValue === 'Ошибка' || currentValue === '0') return;
+        currentValue = currentValue.startsWith('-')
+          ? currentValue.slice(1)
+          : '-' + currentValue;
+        updateScreen();
+      }
+
+      function applyPercent() {
+        if (currentValue === 'Ошибка') return;
+        const num = parseFloat(currentValue);
+        if (Number.isNaN(num)) return;
+        const result = previousValue !== null
+          ? (previousValue * num) / 100
+          : num / 100;
+        currentValue = String(Number(result.toPrecision(12)));
+        resetOnNextDigit = true;
+        updateScreen();
+      }
+
+      function applySqrt() {
+        if (currentValue === 'Ошибка') return;
+        const num = parseFloat(currentValue);
+        if (num < 0 || Number.isNaN(num)) {
+          currentValue = 'Ошибка';
+          previousValue = null;
+          pendingOperator = null;
+        } else {
+          currentValue = String(Number(Math.sqrt(num).toPrecision(12)));
+        }
+        resetOnNextDigit = true;
+        updateScreen();
+      }
+
+      function compute(a, b, op) {
+        switch (op) {
+          case '+': return a + b;
+          case '-': return a - b;
+          case '*': return a * b;
+          case '/': return b === 0 ? null : a / b;
+          default: return b;
+        }
+      }
+
+      function handleOperator(nextOp) {
+        if (currentValue === 'Ошибка') {
+          clearAll();
+        }
+        const inputNum = parseFloat(currentValue);
+
+        if (previousValue === null) {
+          previousValue = inputNum;
+        } else if (pendingOperator && !resetOnNextDigit) {
+          const result = compute(previousValue, inputNum, pendingOperator);
+          if (result === null || !Number.isFinite(result)) {
+            currentValue = 'Ошибка';
+            previousValue = null;
+            pendingOperator = null;
+            resetOnNextDigit = true;
+            updateScreen();
+            return;
+          }
+          previousValue = Number(result.toPrecision(12));
+          currentValue = String(previousValue);
+        }
+
+        pendingOperator = nextOp;
+        resetOnNextDigit = true;
+        updateScreen();
+      }
+
+      function calculateEquals() {
+        if (pendingOperator === null || previousValue === null || currentValue === 'Ошибка') {
+          return;
+        }
+        const inputNum = parseFloat(currentValue);
+        const result = compute(previousValue, inputNum, pendingOperator);
+
+        if (result === null || !Number.isFinite(result)) {
+          currentValue = 'Ошибка';
+        } else {
+          currentValue = String(Number(result.toPrecision(12)));
+        }
+
+        previousValue = null;
+        pendingOperator = null;
+        resetOnNextDigit = true;
+        updateScreen();
+      }
+
+      // Обработка кликов по кнопкам макета
+      keypadEl.addEventListener('click', function (event) {
+        const btn = event.target.closest('button[data-action]');
+        if (!btn) return;
+
+        const action = btn.dataset.action;
+        const value = btn.dataset.value;
+
+        switch (action) {
+          case 'digit':
+            inputDigit(value);
+            break;
+          case 'decimal':
+            inputDecimal();
+            break;
+          case 'operator':
+            handleOperator(value);
+            break;
+          case 'equals':
+            calculateEquals();
+            break;
+          case 'clear':
+            clearAll();
+            break;
+          case 'sign':
+            toggleSign();
+            break;
+          case 'percent':
+            applyPercent();
+            break;
+          case 'sqrt':
+            applySqrt();
+            break;
+        }
+      });
+
+      // Подсветка клавиши на экране при нажатии физической клавиатуры
+      function flashKey(selector) {
+        const keyEl = keypadEl.querySelector(selector);
+        if (!keyEl) return;
+        keyEl.classList.add('is-pressed');
+        setTimeout(() => keyEl.classList.remove('is-pressed'), 120);
+      }
+
+      // Обработка физической клавиатуры и Numpad
+      document.addEventListener('keydown', function (event) {
+        const { key } = event;
+
+        if (key >= '0' && key <= '9') {
+          event.preventDefault();
+          inputDigit(key);
+          flashKey(`.key-num[data-value="${key}"]`);
+        } else if (key === '.' || key === ',') {
+          event.preventDefault();
+          inputDecimal();
+          flashKey('[data-action="decimal"]');
+        } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+          event.preventDefault();
+          handleOperator(key);
+          flashKey(`[data-action="operator"][data-value="${key}"]`);
+        } else if (key === 'Enter' || key === '=') {
+          event.preventDefault();
+          calculateEquals();
+          flashKey('[data-action="equals"]');
+        } else if (key === 'Backspace') {
+          event.preventDefault();
+          backspace();
+        } else if (key === 'Escape') {
+          event.preventDefault();
+          clearAll();
+          flashKey('[data-action="clear"]');
+        } else if (key === '%') {
+          event.preventDefault();
+          applyPercent();
+          flashKey('[data-action="percent"]');
+        }
+      });
+
+      updateScreen();
+    })();
+  </script>
+</body>
+</html>
